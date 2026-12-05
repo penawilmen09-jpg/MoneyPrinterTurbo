@@ -170,7 +170,34 @@ def balance_badge(cv, t, k):
 
 
 # -------------------------------------------------------------------- HOOK
+def _shake(t, hits, amp=26.0, decay=0.35):
+    """Camera shake (dx, dy) from impacts at the given times."""
+    dx = dy = 0.0
+    for h in hits:
+        a = t - h
+        if 0 <= a < decay * 4:
+            e = amp * math.exp(-a / decay)
+            dx += e * math.sin(a * 61 + h)
+            dy += e * math.cos(a * 47 + h * 3)
+    return dx, dy
+
+
+def plate_title(cv, lines, y0, size, k, sx=0.0, sy=0.0):
+    """Slam-in title on a dark plate (readable over the yellow truck)."""
+    if k <= 0:
+        return
+    sc = lerp(1.55, 1.0, ease_out(k))
+    al = clamp(k * 3)
+    lh = size * 1.1 * sc
+    h = lh * len(lines) + 50
+    cv.soft_rect(60, y0 - 40 + sy, W - 60, y0 - 40 + h + sy, (10, 10, 14, int(170 * al)))
+    cv.flush_soft(14)
+    for i, (txt, col) in enumerate(lines):
+        cv.text(W / 2 + sx, y0 + lh * (i + 0.5) + sy - 15, txt, size * sc, col, stroke=10, stroke_fill=INK, max_w=W - 120)
+
+
 def hook(t, D):
+    """0-2 s wheel close-up + title slam, 2-3 s whip pull-back reveal, then a slow push-in."""
     cv = Canvas(vgradient(SKY_DAY))
     sun(cv, 860, 360, 46, (255, 250, 230), (255, 230, 180), 0.5)
     clouds(cv, t, 3, 4, 160, 420, alpha=0.4, speed=8)
@@ -178,40 +205,64 @@ def hook(t, D):
     gy = 1330
     v = 3.2  # m/s (~11 km/h)
     tx = -3.0 + v * t
-    push = smooth(prog(t, 0.0, D))
-    ppm = lerp(40, 66, push)
-    camx = tx + lerp(10.8, 16.5, push)
-    camy = lerp(0, 1.5, push)
-    pit_side(cv, camx, gy + camy * ppm * 0.3, ppm, t=t)
-    m = V.M(W / 2 - camx * ppm, gy + camy * ppm * 0.3, ppm)
+    R0, R1 = 1.85, 2.9  # reveal window
+    r = ease_in_out(prog(t, R0, R1))
+    push = smooth(prog(t, R1, D))
+    ppm = lerp(lerp(172, 158, prog(t, 0, R0)), lerp(40, 64, push), r)
+    gy = lerp(1440, 1330, r)
+    camx = tx + lerp(15.3, lerp(10.8, 16.5, push), r)
+    sx, sy = _shake(t, (0.08, 4.95), 30)
+    rum = (1 - r) * 5
+    sx += rum * math.sin(t * 37)
+    sy += rum * math.sin(t * 29 + 1)
+    pit_side(cv, camx, gy, ppm, t=t)
+    m = V.M(W / 2 - camx * ppm + sx, gy + sy, ppm)
     rumble = math.sin(t * 23) * 0.025 + math.sin(t * 7.1) * 0.02
     mt = V.M(m.ox + tx * ppm, m.oy, ppm)
-    # ground shadow
     a, b = mt.p(-0.5, 0), mt.p(21.5, 0)
     cv.soft_ellipse((a[0] + b[0]) / 2, a[1] + 6, (b[0] - a[0]) / 2, 22, (30, 18, 8, 150))
     cv.flush_soft(8)
     V.truck_side(cv, mt, wheel_angle=tx / V.TIRE_R, susp=0.12 + rumble, load=1.0)
-    dust_trail(cv, mt, (3.4, 7.7), t, 0.9)
+    dust_trail(cv, mt, (3.4, 7.7, 13.2, 17.4) if r < 0.5 else (3.4, 7.7), t, 0.9)
     exhaust(cv, mt, t, susp=0.12)
     cv.flush_soft(14)
-    # small car driving alongside, next to the front wheels (nearer lane)
+    # small car driving alongside the front wheels (nearer lane)
     cx = tx + 14.2
-    mc = V.M(m.ox + 0 * ppm, m.oy + ppm * 0.35, ppm * 1.03)
+    mc = V.M(m.ox, m.oy + ppm * 0.35, ppm * 1.03)
     V.car(cv, mc, cx, hexc("d33a2c"), wheel_angle=cx / 0.33)
     cv.flush_soft(6)
-    # texts
-    balance_badge(cv, t, prog(t, 0.9, 1.6) * (1 - prog(t, 3.9, 4.25)))
-    k = ease_out(prog(t, 4.3, 4.8)) * (1 - prog(t, 7.7, 8.1))
+    # speed streaks while whipping back
+    wk = math.sin(math.pi * prog(t, R0, R1))
+    if wk > 0.02:
+        for i in range(14):
+            y = 200 + hash01(i, 4) * 1250
+            x = hash01(i, 7) * W
+            L = 260 * wk
+            cv.soft_rect(x - L, y - 3, x + L, y + 3, (255, 255, 255, int(120 * wk)))
+        cv.flush_soft(3)
+    # 1) title slam on the close-up
+    kt = prog(t, 0.05, 0.4) * (1 - prog(t, R0 - 0.1, R0 + 0.25))
+    plate_title(cv, [("EL CAMIÓN MÁS GRANDE", (255, 255, 255)), ("DEL MUNDO", GOLD)], 300, 92, kt, sx * 0.5, sy * 0.5)
+    if 0.3 < t < R0:  # scale callout on the car
+        kc = ease_out(prog(t, 0.6, 0.95)) * (1 - prog(t, R0 - 0.3, R0))
+        p = mc.p(cx + 2.25, 1.45)
+        chip(cv, p[0], p[1] - 40, "UN COCHE NORMAL", 34, kc, fill=hexc("d33a2c"))
+    # 2) heavier than an airliner
+    balance_badge(cv, t, prog(t, R1 - 0.3, R1 + 0.4) * (1 - prog(t, 4.55, 4.9)))
+    # 3) 450 t slam on "450 toneladas"
+    k = ease_out(prog(t, 4.9, 5.25)) * (1 - prog(t, 7.6, 8.0))
     if k > 0:
-        pulse = 1 + 0.05 * math.sin(t * 9) * (1 - prog(t, 4.3, 5.7))
-        cv.text(W / 2, 430, "450 t", 230 * (0.7 + 0.3 * k) * pulse, GOLD, stroke=12, stroke_fill=INK)
-        title(cv, 590, "DE ROCA EN UN SOLO VIAJE", 58, (255, 255, 255), ease_out(prog(t, 4.5, 5.0)) * k ** 0.5)
+        pulse = lerp(1.5, 1.0, ease_out(prog(t, 4.9, 5.25)))
+        cv.text(W / 2 + sx * 0.6, 430 + sy * 0.6, "450 t", 240 * pulse, GOLD, stroke=12, stroke_fill=INK)
+        title(cv, 600, "DE ROCA EN UN SOLO VIAJE", 58, (255, 255, 255), ease_out(prog(t, 5.6, 6.1)) * k ** 0.5)
     k2 = ease_out(prog(t, 8.0, 8.6))
     title(cv, 440, "¿CÓMO SE MUEVE?", 96, GOLD, k2)
-    # impact flash at start
-    fl = 1 - prog(t, 0.0, 0.35)
-    if fl > 0:
-        cv.soft_rect(0, 0, W, H, (255, 255, 255, int(200 * fl)))
+    # impact flashes
+    for h, g in ((0.0, 230), (4.92, 120)):
+        fl = 1 - prog(t, h, h + 0.3)
+        if 0 < fl < 1 or (t >= h and fl > 0):
+            cv.soft_rect(0, 0, W, H, (255, 255, 255, int(g * fl)))
+    cv.flush_soft(0)
     return cv.finish()
 
 

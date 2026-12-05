@@ -237,6 +237,9 @@ def score(tl):
     # cinematic hits
     put(A.sfx("boom"), 0.05, 0.6)
     put(_brass(["D2", "A2", "D3"], 2.4), 0.05, 0.35)
+    put(A.sfx("riser"), 0.4, 0.25)  # tension under the close-up
+    put(A.sfx("boom"), 1.9, 0.4)  # whip pull-back reveal
+    put(A.sfx("boom"), 4.92, 0.3)  # "450 t" slam (ducked with the music under the voice)
     for b in st[1:]:
         put(A.sfx("riser"), b - 1.4, 0.2)
     # scene 2 (blueprint) has a lighter, ticking texture
@@ -300,6 +303,7 @@ def sound_effects(tl, env):
     # scene 6: truck driving away into the sunset (fading)
     y = _bed("dumper_pass", 18.0, 0, 4.5, 1.5)
     A.place(fx, y, st[6] - 0.2, 0.6, pan=0.3)
+    A.place(fx, A.sfx("whoosh"), 1.55, 0.6)  # reveal whip
     # transitions
     for b in st[1:]:
         A.place(fx, A.sfx("whoosh"), b - 0.45, 0.25)
