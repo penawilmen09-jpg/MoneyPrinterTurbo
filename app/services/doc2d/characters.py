@@ -28,6 +28,7 @@ class Look:
     long_coat: bool = False
     armor: bool = False
     beard: bool = False
+    stripes: bool = False  # hi-vis reflective tape (modern workwear)
     scale: float = 1.0
     outline: tuple = hexc("2a1d16")
 
@@ -42,6 +43,8 @@ HU = Look("Hu", skin=hexc("c08558"), tunic=hexc("6b5a7a"), trousers=hexc("36343a
           hat_color=hexc("c9a95e"))
 BO = Look("Bo", skin=hexc("c4895b"), tunic=hexc("5e6b48"), trousers=hexc("3b3a30"), hat="band",
           hat_color=hexc("d9c79a"))
+OPERATOR = Look("Operario", skin=hexc("c98f62"), tunic=hexc("f07a1a"), trousers=hexc("2f3f5a"), sash=hexc("2a2a2a"),
+                hat="hardhat", hat_color=hexc("f4f4f0"), stripes=True)
 SOLDIER = Look("Soldado", skin=hexc("c68c5f"), tunic=hexc("9e2f28"), trousers=hexc("3a2d28"),
                sash=hexc("2f2a26"), hat="helmet", hat_color=hexc("5d5f63"), long_coat=True, armor=True)
 CAST = [LIANG, WEI, CHEN, HU, BO]
@@ -141,6 +144,10 @@ def _torso(cv, cam, J, look):
     cv.line([P(sh, -6, 2), P(hip, -hem + 4, 6)], shade(look.tunic, 0.78), 2.2 * z)
     a, b = P(hip, 4, -bw), P(hip, 4, bw)
     cv.line([a, b], look.sash, 8 * z)
+    if look.stripes:
+        for al in (40, 18):
+            q0, q1 = P(hip, al, -bw + 1), P(hip, al, bw - 1)
+            cv.line([q0, q1], hexc("e8eef2"), 4.5 * z)
     if look.armor:
         for r in range(4):
             al = 50 - r * 13
@@ -199,6 +206,15 @@ def _head(cv, cam, J, look, pose: Pose, t=0.0):
                  (hx + r * 0.9, hy - r * 0.8), (hx + r * 0.7, hy - r * 0.35)], look.hat_color)
         cv.circle(hx - f * r * 0.15, hy - r * 1.2, r * 0.38, look.hat_color)
         cv.line([(hx - f * r * 0.5, hy - r * 1.22), (hx + f * r * 0.2, hy - r * 1.22)], hexc("caa15a"), 2 * z)
+    elif look.hat == "hardhat":
+        dome = []
+        for k in range(11):
+            a = math.pi + k / 10 * math.pi
+            dome.append((hx + math.cos(a) * r * 1.08, hy - r * 0.25 + math.sin(a) * r * 1.05))
+        cv.poly(dome, look.hat_color)
+        cv.line(dome + [dome[0]], look.outline, 2 * z)
+        cv.line([(hx - f * r * 0.9, hy - r * 0.22), (hx + f * r * 1.55, hy - r * 0.22)], shade(look.hat_color, 0.85), 4 * z)
+        cv.line([(hx - r * 0.1, hy - r * 1.25), (hx - r * 0.1, hy - r * 0.35)], shade(look.hat_color, 0.9), 2.4 * z)
     elif look.hat == "helmet":
         dome = [(hx - r * 1.12, hy - r * 0.2)]
         for k in range(9):
