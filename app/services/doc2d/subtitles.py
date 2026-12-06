@@ -42,7 +42,8 @@ def split_phrases(text):
 _WEAK = {"el", "la", "los", "las", "un", "una", "de", "del", "y", "e", "en", "a", "al", "con", "sin", "para",
          "por", "que", "se", "es", "más", "ni", "muy", "su", "sus", "lo", "no"}
 _KEEP = ("Explora Ciencia 360", "Gran Muralla", "dinastía Ming", "tierra apisonada", "BelAZ 75710",
-         "450 toneladas", "360 toneladas", "16 cilindros", "20 metros")
+         "450 toneladas", "360 toneladas", "16 cilindros", "20 metros",
+         "110 metros", "Saturn V", "programa Apolo", "motores F-1", "Apolo 11", "miles de toneladas")
 
 
 def chunk_phrase(p, max_chars=32):
