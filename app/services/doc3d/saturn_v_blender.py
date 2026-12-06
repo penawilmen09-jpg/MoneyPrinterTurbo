@@ -613,6 +613,8 @@ def build_earth(radius, loc, cloud_h=None, atmo_h=None):
     nt.links.new(em.outputs[0], mx.inputs[2])
     nt.links.new(mx.outputs[0], out.inputs["Surface"])
     atmo = sphere("Atmosphere", radius + atmo_h, loc, am, sg, rg)
+    for o in (earth, clouds, atmo):  # huge casters blow up shadow-map cost
+        o.visible_shadow = False
     return earth, clouds, atmo
 
 
