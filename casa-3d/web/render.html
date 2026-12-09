@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { makeRenderer, createWorld } from './js/world.js';
+import { shotAt, TOUR_DURATION } from './js/tour.js';
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1920, H = +q.get('h') || Math.round(W * 9 / 16);
+const canvas = document.getElementById('c'); canvas.width = W; canvas.height = H;
+const renderer = makeRenderer(canvas, { pixelRatio: 1 }); renderer.setSize(W, H, false);
+const world = createWorld(renderer, { shadowSize: 4096 });
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.05, 2000);
+world.scene.add(cam);
+const fade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
+fade.position.z = -0.1; fade.renderOrder = 9999; fade.frustumCulled = false; cam.add(fade);
+window.TOUR_DURATION = TOUR_DURATION;
+window.renderFrame = (t, quality = 0.95) => {
+  const s = shotAt(t);
+  cam.fov = s.fov; cam.updateProjectionMatrix(); cam.position.set(...s.pos); cam.lookAt(...s.tgt);
+  world.house.setRoof(s.roof); world.house.setLabels(s.labels); world.house.update(t);
+  fade.material.opacity = s.fade; fade.visible = s.fade > 0.001;
+  renderer.render(world.scene, cam);
+  return canvas.toDataURL('image/jpeg', quality);
+};
+window.ready = true;
+</script></body></html>
