@@ -156,7 +156,7 @@ export function buildHouse() {
   wall({ ...EX, ax: 'h', at: 900, a: 68, b: 460, out: '+z', op: [
     { type: 'door', c: 112, w: 0.95, hinge: 'lo', swing: -1, key: 'Puerta terraza' },
     { type: 'window', c: 250, w: 3.0, sill: 0.9, hh: 1.4 },
-    { type: 'door', c: 418, w: 1.05, hinge: 'hi', swing: -1, key: 'Puerta principal' } ] });
+    { type: 'door', c: 418, w: 1.05, hinge: 'hi', swing: 1, key: 'Puerta principal' } ] });
   wall({ ...EX, ax: 'v', at: 68, a: 158, b: 900, out: '-x', op: [
     { type: 'window', c: 258, w: 1.6, sill: 1.1, hh: 1.2 },
     { type: 'window', c: 490, w: 1.2, sill: 1.1, hh: 1.0 },

@@ -4,4 +4,4 @@ set -euo pipefail
 FRAMES=${1:-/tmp/casa3d_frames}
 OUT=${2:-video/casa_3d_recorrido.mp4}
 mkdir -p "$(dirname "$OUT")"
-ffmpeg -y -framerate 30 -i "$FRAMES/f%05d.jpg" -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -movflags +faststart "$OUT"
+ffmpeg -y -framerate 30 -i "$FRAMES/f%05d.jpg" -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -movflags +faststart "$OUT"
