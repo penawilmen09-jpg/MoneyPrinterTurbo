@@ -182,7 +182,7 @@ export function buildHouse() {
   wall({ ax: 'v', at: 365, a: 395, b: 535 });
   wall({ ax: 'h', at: 612, a: 120, b: 250, h: 1.0, topMat: M.woodDark });   // media pared de cocina
   // columna
-  B(inner, 0.55, WH, 0.9, M.wallInt, X(350), 0, Z(625)); colPx(335, 603, 365, 648);
+  B(inner, 0.55, 1.1, 0.9, M.potDark, X(350), 0, Z(625)); colPx(335, 603, 365, 648);
 
   // ================= PISOS =================
   const sideMat = M.plinth;

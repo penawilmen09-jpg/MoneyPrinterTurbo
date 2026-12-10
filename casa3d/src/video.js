@@ -31,7 +31,7 @@ const shots = [
     look: [V(7.06, 1.5, 14.9), V(7.0, 1.6, 12.5), V(3.0, 1.5, 12.2)], fi: 0.3, fo: 0 },
   { id: 5, cap: 'Escena 5 · Sala de estar y comedor', dur: 5, fov: 64, ease: 'sine',
     pos: [V(6.7, EYE, 12.6), V(6.7, EYE, 11.0), V(6.6, EYE, 9.6)],
-    look: [V(0.6, 1.2, 12.4), V(2.2, 1.1, 11.6), V(4.6, 1.0, 8.2)], fi: 0, fo: 0 },
+    look: [V(0.6, 1.2, 12.4), V(2.2, 1.1, 11.0), V(4.6, 1.0, 7.0)], fi: 0, fo: 0 },
   { id: 6, cap: 'Escena 6 · Recorrido por la cocina', dur: 4, fov: 66, ease: 'sine',
     pos: [V(6.6, EYE, 9.2), V(5.0, EYE, 9.0), V(3.2, EYE, 8.9)],
     look: [V(3.6, 1.0, 7.0), V(1.5, 1.2, 5.4), V(0.4, 1.0, 6.0)], fi: 0.3, fo: 0.3 },
