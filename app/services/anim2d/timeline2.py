@@ -35,6 +35,7 @@ class Film2(SceneBase):
             (0, 1.5), (n("hook") + 0.5, 1.5), (n("hola") - 0.05, 1.04, "out"),
             (e("gracias"), 1.10), (n("sabemos") - 0.3, 1.04, "smooth"), (e("intriga"), 1.14),
             (n("aqui"), 1.10), (n("final") - 0.05, 1.10), (n("final") + 0.2, 1.28, "back"), (e("final") + 0.3, 1.08, "out"),
+            (n("dramas"), 1.06), (e("dramas"), 1.12), (n("coment"), 1.06), (e("coment"), 1.14), (n("sigue"), 1.06), (e("sigue"), 1.12),
             (n("porEso"), 1.08), (e("familia"), 1.22), (e("familia") + 0.6, 1.0, "smooth"), (L, 1.0))
         self.fade = Tk((0, 1.0), (0.01, 0.0), (L - 0.5, 0.0), (L, 1.0))
         self.fx_t = {"pop1": n("megusta") + 0.35, "pop2": n("videos") + 0.1, "wave": e("familia") + 0.3}
@@ -43,7 +44,7 @@ class Film2(SceneBase):
         n, e = self.n, self.e
         return [("whoosh", 0.0, 0.8), ("ding", n("hook") + 0.1, 0.5), ("whoosh", n("hola") - 0.15, 0.4),
                 ("sparkle", n("gracias") + 0.9, 0.35), ("pop", n("sabemos") + 1.9, 0.0), ("whoosh", n("final") - 0.1, 0.4),
-                ("ding", n("final") + 0.35, 0.45), ("sparkle", n("porEso") + 0.3, 0.45), ("pop", self.fx_t["pop1"], 0.8),
+                ("ding", n("final") + 0.35, 0.45), ("whoosh", n("dramas") - 0.1, 0.35), ("sparkle", n("dramas") + 1.2, 0.4), ("pop", n("coment") + 0.6, 0.8), ("ding", n("sigue") + 0.9, 0.6), ("ding", n("sigue") + 1.2, 0.4), ("sparkle", n("porEso") + 0.3, 0.45), ("pop", self.fx_t["pop1"], 0.8),
                 ("pop", self.fx_t["pop2"], 0.8), ("sparkle", e("familia") + 0.2, 0.5), ("mwah", self.fx_t["wave"] + 0.3, 0.7)]
 
     def frame(self, t, fi):
@@ -58,7 +59,7 @@ class Film2(SceneBase):
         warm = Tk((0, 0.0), (n("hola") - 0.1, 0.0), (n("hola") + 0.2, 1.0, "out"), (e("gracias"), 1.0), (n("sabemos") - 0.2, 0.2))(t)
         know = Tk((0, 0), (n("sabemos") - 0.2, 0), (n("sabemos") + 0.3, 1.0, "out"), (e("sabemos"), 0.5), (n("intriga"), 0.0))(t)
         intr = pulse(t, n("intriga") - 0.1, e("intriga") + 0.1, 0.25, 0.3, 1.0, "smooth")
-        prou = Tk((0, 0), (n("aqui") - 0.1, 0), (n("aqui") + 0.3, 1.0, "out"), (e("final") + 0.8, 1.0), (n("porEso") - 0.2, 0.0))(t)
+        prou = Tk((0, 0), (n("aqui") - 0.1, 0), (n("aqui") + 0.3, 1.0, "out"), (e("final") + 0.8, 1.0), (n("dramas") + 0.3, 0.6), (e("sigue"), 0.6), (n("porEso") - 0.2, 0.0))(t)
         hrt = Tk((0, 0), (n("porEso") - 0.2, 0), (n("porEso") + 0.35, 1.0, "out"), (10 ** 3, 1.0))(t)
         warm_end = Tk((0, 0), (e("familia") - 0.8, 0), (e("familia"), 0.7))(t)
         apply_expr(p, dict(hook=hook, warm=warm * (1 - hrt), knowing=know, intrigue=intr, proud=prou * 0.6, heart=hrt, ))
@@ -132,6 +133,28 @@ class Film2(SceneBase):
             ar.target = mix(ar.target, (345.0, 380.0 - bn), op)
             al.rot = mix(al.rot, -30, op)
             ar.rot = mix(ar.rot, 30, op)
+        # "dramas nuevos": presenta con ambas manos, ritmo alterno
+        dr = pulse(t, n("dramas") + 0.05, e("dramas") + 0.05, 0.35, 0.35, 1.0, "smooth")
+        if dr > 0.01:
+            w_ = 16 * math.sin(t * 4.2)
+            al.target = mix(al.target, (-300.0, 405.0 + w_), dr)
+            ar.target = mix(ar.target, (300.0, 405.0 - w_), dr)
+            al.rot = mix(al.rot, -26, dr)
+            ar.rot = mix(ar.rot, 26, dr)
+        # "comentarios": señala el globo de comentarios (derecha)
+        cm = pulse(t, n("coment") + 0.3, e("coment") - 0.2, 0.3, 0.35, 1.0, "back")
+        if cm > 0.01:
+            ar.target = mix(ar.target, (338.0, 330.0 + 6 * math.sin(t * 6)), cm)
+            ar.hand = "point" if cm > 0.4 else ar.hand
+            ar.rot = mix(ar.rot, 10, cm)
+            ar.hscale = mix(1.0, 1.35, cm)
+        # "seguir la página / notificaciones": señala la campana (izquierda)
+        sg = pulse(t, n("sigue") + 0.2, e("sigue") - 0.2, 0.3, 0.35, 1.0, "back")
+        if sg > 0.01:
+            al.target = mix(al.target, (-338.0, 330.0 + 6 * math.sin(t * 6)), sg)
+            al.hand = "point" if sg > 0.4 else al.hand
+            al.rot = mix(al.rot, -10, sg)
+            al.hscale = mix(1.0, 1.35, sg)
         # "hasta el final": señala a la cámara
         pt = pulse(t, n("final") - 0.1, e("final") + 0.7, 0.25, 0.4, 1.0, "back")
         if pt > 0.01:
@@ -209,6 +232,24 @@ class Film2(SceneBase):
             s_ = Tk((0, 0.0), (0.22, 1.18, "back"), (0.4, 1.0), (2.6, 1.0), (2.85, 0.0, "inn"))(t2)
             if s_ > 0.01:
                 scr += art.share_icon(180, 760 + 10 * math.sin(t * 4 + 1), s_, -8 * math.sin(t * 5))
+        # globo de comentarios
+        tc = t - (n("coment") + 0.5)
+        if -0.01 < tc < 3.6:
+            s_ = Tk((0, 0.0), (0.22, 1.18, "back"), (0.4, 1.0), (2.9, 1.0), (3.15, 0.0, "inn"))(tc)
+            if s_ > 0.01:
+                scr += (f'<g transform="translate(900,{640 + 10 * math.sin(t * 4):.1f}) rotate({5 * math.sin(t * 3):.1f}) scale({s_:.2f})">'
+                        '<path d="M-78,-52 h156 a28,28 0 0 1 28,28 v62 a28,28 0 0 1 -28,28 h-70 l-34,40 v-40 h-52 a28,28 0 0 1 -28,-28 v-62 a28,28 0 0 1 28,-28z" fill="#fff" stroke="#2D6CDF" stroke-width="9"/>'
+                        '<circle cx="-42" cy="6" r="10" fill="#2D6CDF"/><circle cx="0" cy="6" r="10" fill="#2D6CDF"/><circle cx="42" cy="6" r="10" fill="#2D6CDF"/></g>')
+        # campana de notificaciones
+        tb = t - (n("sigue") + 0.45)
+        if -0.01 < tb < 4.2:
+            s_ = Tk((0, 0.0), (0.22, 1.18, "back"), (0.4, 1.0), (3.5, 1.0), (3.75, 0.0, "inn"))(tb)
+            if s_ > 0.01:
+                ring = 18 * math.sin(tb * 14) * max(0.0, math.exp(-((tb - 1.1) % 1.6) * 1.2)) if tb > 0.8 else 0.0
+                scr += (f'<g transform="translate(180,{690 + 8 * math.sin(t * 4):.1f}) rotate({ring:.1f}) scale({s_:.2f})">'
+                        '<path d="M0,-70 c-46,0 -66,36 -66,78 v34 l-20,24 h172 l-20,-24 v-34 c0,-42 -20,-78 -66,-78z" fill="#FFC83D" stroke="#fff" stroke-width="8"/>'
+                        '<circle cy="76" r="17" fill="#FFC83D" stroke="#fff" stroke-width="6"/>'
+                        '<circle cx="58" cy="-54" r="22" fill="#E5214B" stroke="#fff" stroke-width="5"/></g>')
         # sparkle en corazón
         if n("porEso") + 0.1 < t < e("familia"):
             for k in range(5):
