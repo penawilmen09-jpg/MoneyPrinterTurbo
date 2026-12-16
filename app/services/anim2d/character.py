@@ -651,7 +651,7 @@ def watch_svg(u):
 def arm_geom(shoulder, arm: Arm, side: int):
     """IK de dos huesos. arm.target = origen de la mano; devuelve geometría."""
     sx, sy = shoulder
-    L1, L2 = 222.0, 212.0
+    L1, L2 = 205.0, 195.0
     hs = arm.hscale * 1.22
     hx, hy = arm.target
     wx, wy = hx, hy
@@ -663,8 +663,15 @@ def arm_geom(shoulder, arm: Arm, side: int):
         base = math.atan2(dy, dx)
         cosA = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)
         A = math.acos(max(-1.0, min(1.0, cosA)))
-        ang = base + arm.bend * A * (-side)
-        ex, ey = sx + L1 * math.cos(ang), sy + L1 * math.sin(ang)
+        # codo natural: siempre del lado de abajo / hacia afuera de la línea hombro-muñeca
+        best = None
+        for sg in (1, -1):
+            an = base + sg * A
+            cx_, cy_ = sx + L1 * math.cos(an), sy + L1 * math.sin(an)
+            sc = (cy_ - sy) + 0.6 * side * (cx_ - sx)
+            if best is None or sc > best[0]:
+                best = (sc, an, cx_, cy_)
+        _, ang, ex, ey = best
         cwx, cwy = sx + dx / dist * d, sy + dy / dist * d
         fa = math.atan2(cwy - ey, cwx - ex)
         wx, wy = hx - math.cos(fa) * 40 * hs, hy - math.sin(fa) * 40 * hs
@@ -685,19 +692,40 @@ def arm_svg(u, shoulder, arm: Arm, side: int, tnow: float = 0.0):
     fa = g["fa"]
     hs = g["hs"]
     out = ""
-    w1, w2 = 100 * arm.width, 86 * arm.width
-    out += (
-        f'<path d="M{f(sx)},{f(sy)} L{f(ex)},{f(ey)}" stroke="{SUIT_LINE}" stroke-width="{f(w1 + 9)}" stroke-linecap="round" fill="none"/>'
-        f'<path d="M{f(ex)},{f(ey)} L{f(wx)},{f(wy)}" stroke="{SUIT_LINE}" stroke-width="{f(w2 + 9)}" stroke-linecap="round" fill="none"/>'
-        f'<path d="M{f(sx)},{f(sy)} L{f(ex)},{f(ey)}" stroke="url(#{u}sleeve)" stroke-width="{f(w1)}" stroke-linecap="round" fill="none"/>'
-        f'<path d="M{f(ex)},{f(ey)} L{f(wx)},{f(wy)}" stroke="url(#{u}sleeve)" stroke-width="{f(w2)}" stroke-linecap="round" fill="none"/>'
-    )
+    k = arm.width
+    wS, wE, wW = 84 * k, 70 * k, 58 * k  # hombro, codo, muñeca (manga cónica)
+
+    def limb(x0, y0, x1, y1, w0, w1_, grow=0.0):
+        ddx, ddy = x1 - x0, y1 - y0
+        ln = math.hypot(ddx, ddy) or 1.0
+        px, py = -ddy / ln, ddx / ln
+        a0, a1 = (w0 + grow) / 2, (w1_ + grow) / 2
+        return (f'M{f(x0 + px * a0)},{f(y0 + py * a0)} L{f(x1 + px * a1)},{f(y1 + py * a1)} '
+                f'L{f(x1 - px * a1)},{f(y1 - py * a1)} L{f(x0 - px * a0)},{f(y0 - py * a0)}Z')
+
+    def joints(grow):
+        return (f'<circle cx="{f(sx)}" cy="{f(sy)}" r="{f((wS + grow) / 2)}"/>'
+                f'<circle cx="{f(ex)}" cy="{f(ey)}" r="{f((wE + grow) / 2)}"/>'
+                f'<circle cx="{f(wx)}" cy="{f(wy)}" r="{f((wW + grow) / 2)}"/>')
+
+    d_all = limb(sx, sy, ex, ey, wS, wE) + limb(ex, ey, wx, wy, wE, wW)
+    d_out = limb(sx, sy, ex, ey, wS, wE, 9) + limb(ex, ey, wx, wy, wE, wW, 9)
+    out += f'<g fill="{SUIT_LINE}" stroke="{SUIT_LINE}" stroke-width="0"><path d="{d_out}"/>{joints(9)}</g>'
+    out += f'<g fill="{SUIT}"><path d="{d_all}"/>{joints(0)}</g>'
+    # sombreado inferior (lado de la sombra) y brillo superior, siguiendo cada hueso
+    for (x0, y0, x1, y1, w0, w1_) in ((sx, sy, ex, ey, wS, wE), (ex, ey, wx, wy, wE, wW)):
+        ddx, ddy = x1 - x0, y1 - y0
+        ln = math.hypot(ddx, ddy) or 1.0
+        px, py = -ddy / ln, ddx / ln
+        if py < 0:
+            px, py = -px, -py  # normal hacia abajo
+        for sign, col, fr, wd, op in ((1, SUIT_SH, 0.30, 0.28, 0.9), (-1, SUIT_HI, 0.30, 0.22, 0.85)):
+            o0, o1 = sign * w0 * fr, sign * w1_ * fr
+            out += (f'<path d="M{f(x0 + px * o0)},{f(y0 + py * o0)} L{f(x1 + px * o1)},{f(y1 + py * o1)}" stroke="{col}" '
+                    f'stroke-width="{f(w1_ * wd)}" stroke-linecap="round" fill="none" opacity="{op}"/>')
+    # arruga suave en el codo
     nx, ny = -math.sin(fa), math.cos(fa)
-    out += (
-        f'<path d="M{f(ex + nx * 20)},{f(ey + ny * 20)} L{f(wx + nx * 20 - math.cos(fa) * 30)},{f(wy + ny * 20 - math.sin(fa) * 30)}" '
-        f'stroke="{SUIT_HI}" stroke-width="12" stroke-linecap="round" opacity="0.5"/>'
-        f'<path d="M{f(ex - 14)},{f(ey - 6)} q8,16 30,22 M{f(ex - 8)},{f(ey + 8)} q8,14 24,18" stroke="{SUIT_LINE}" stroke-width="2.6" fill="none" opacity="0.55" stroke-linecap="round"/>'
-    )
+    out += (f'<path d="M{f(ex - 18)},{f(ey - 4)} q9,14 28,18" stroke="{SUIT_LINE}" stroke-width="2.6" fill="none" opacity="0.5" stroke-linecap="round"/>')
     deg = math.degrees(fa)
     out += f'<g transform="translate({f(wx)},{f(wy)}) rotate({f(deg)})">'
     out += (
