@@ -28,10 +28,10 @@ def font(size):
 _BG = {}
 
 
-def cafe_bg():
-    if "cafe" not in _BG:
-        _BG["cafe"] = art.cafe_bg()
-    return _BG["cafe"]
+def cafe_bg(name="cafe"):
+    if name not in _BG:
+        _BG[name] = art.restaurant_bg() if name == "restaurant" else art.cafe_bg()
+    return _BG[name]
 
 
 def bg_transform(img, z, fy, shx, shy):
@@ -174,9 +174,9 @@ def compose(scene, t, fi, subs):
     svg = build_svg(spec)
     png = cairosvg.svg2png(bytestring=svg.encode("utf-8"), output_width=W, output_height=H)
     layer = Image.open(io.BytesIO(png)).convert("RGBA")
-    if spec.bg == "cafe":
+    if spec.bg in ("cafe", "restaurant"):
         z, fx, fy, rot, shx, shy = spec.cam
-        base = bg_transform(cafe_bg(), z, fy, shx, shy).convert("RGBA")
+        base = bg_transform(cafe_bg(spec.bg), z, fy, shx, shy).convert("RGBA")
         base.alpha_composite(layer)
     else:
         base = layer
@@ -186,10 +186,14 @@ def compose(scene, t, fi, subs):
         ov = Image.new("RGBA", (W, H), (255, 255, 255, int(255 * min(1, spec.flash))))
         base.alpha_composite(ov)
     base.alpha_composite(logo_badge(), (260, 70))
+    fade = getattr(spec, "fade", 0.0)
     # subtítulo activo
     for (a, b, words) in subs:
         if a <= t < b:
             im = subtitle_img(words, t - a, b - t)
             base.alpha_composite(im, (int(540 - im.width / 2), int(SUB_Y - im.height / 2)))
             break
-    return base.convert("RGB")
+    out = base.convert("RGB")
+    if fade > 0.01:
+        out = Image.blend(out, Image.new("RGB", out.size, (0, 0, 0)), min(1.0, fade))
+    return out

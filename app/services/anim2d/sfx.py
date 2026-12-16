@@ -338,3 +338,76 @@ def place(track, clip, t, gain=1.0):
         return
     m = min(len(clip), len(track) - a)
     track[a:a + m] += clip[:m] * gain
+
+
+def piano(fq, d=1.6):
+    n = int(d * SR)
+    t = t_(d)
+    y = (np.sin(2 * np.pi * fq * t) + 0.45 * np.sin(2 * np.pi * fq * 2.001 * t) * np.exp(-t * 3)
+         + 0.2 * np.sin(2 * np.pi * fq * 3.002 * t) * np.exp(-t * 5)) * np.exp(-t * 1.9)
+    return y * np.minimum(1, np.arange(n) / (0.006 * SR))
+
+
+def strings_pad(freqs, d):
+    n = int(d * SR)
+    y = np.zeros(n)
+    for fq in freqs:
+        for det in (0.996, 1.0, 1.004):
+            y += saw(fq * det, n)
+    y = lp_fast(y, 1400) / (len(freqs) * 3)
+    e = np.minimum(1, np.arange(n) / (0.9 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.9 * SR))
+    return y * e
+
+
+def music_romantic(duration=36.0, bpm=68):
+    """Piano arpegiado + cuerdas suaves, progresión romántica C–G/B–Am–F."""
+    n = int(duration * SR)
+    y = np.zeros(n)
+    beat = 60.0 / bpm
+    bar = 4 * beat
+    N = NOTE
+    prog = [("C3", ["C4", "E4", "G4", "C5"], ["C3", "G3", "C4"]),
+            ("B2" if "B2" in N else "G3", ["B3", "D4", "G4", "B4"], ["G3", "B3", "D4"]),
+            ("A3", ["A3", "C4", "E4", "A4"], ["A3", "C4", "E4"]),
+            ("F3", ["A3", "C4", "F4", "A4"], ["F3", "A3", "C4"])]
+    mel = [["E5", None, "G5", None, "E5", "D5", None, None], ["D5", None, "B4", None, "D5", None, "G5", None],
+           ["C5", None, "E5", None, "A5", "G5", None, None], ["A5", None, "F5", None, "E5", None, "C5", None]]
+    bars = int(duration / bar) + 1
+    for b in range(bars):
+        root, arp, padn = prog[b % 4]
+        t0 = b * bar
+        a = int(t0 * SR)
+        if a >= n:
+            break
+        s = strings_pad([N[x] for x in padn], bar + 0.8) * 0.5
+        m = min(len(s), n - a)
+        y[a:a + m] += s[:m]
+        s = piano(N[root] / 2, 2.8) * 0.5
+        m = min(len(s), n - a)
+        y[a:a + m] += s[:m]
+        for k in range(8):
+            a2 = int((t0 + k * beat / 2) * SR)
+            if a2 >= n:
+                break
+            s = piano(N[arp[[0, 1, 2, 3, 2, 1, 2, 3][k]]], 1.3) * 0.26
+            m = min(len(s), n - a2)
+            y[a2:a2 + m] += s[:m]
+        if b >= 1:
+            for k, nt in enumerate(mel[b % 4]):
+                if nt is None:
+                    continue
+                a2 = int((t0 + k * beat / 2) * SR)
+                if a2 >= n:
+                    break
+                s = piano(N[nt], 1.6) * 0.30
+                m = min(len(s), n - a2)
+                y[a2:a2 + m] += s[:m]
+    d1 = int(0.42 * SR)
+    y[d1:] += 0.3 * y[:-d1]
+    d2 = int(0.77 * SR)
+    y[d2:] += 0.18 * y[:-d2]
+    fi = int(1.5 * SR)
+    y[:fi] *= np.linspace(0, 1, fi)
+    fo = int(2.5 * SR)
+    y[-fo:] *= np.linspace(1, 0, fo)
+    return y / np.abs(y).max() * 0.8

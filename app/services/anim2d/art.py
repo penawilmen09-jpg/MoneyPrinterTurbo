@@ -304,3 +304,104 @@ def tear_drops(x, y, t, n=6, spread=1.0):
                 '<path d="M0,-22 C16,0 16,14 0,16 C-16,14 -16,0 0,-22 Z" fill="#7FD0FF" stroke="#2E8FD0" stroke-width="3"/></g>'
             )
     return out
+
+
+# ===================================================================== RESTAURANTE DE LUJO
+def _rose(x, y, r, c1, c2):
+    return (
+        f'<g transform="translate({f(x)},{f(y)})"><circle r="{r}" fill="{c1}" stroke="{c2}" stroke-width="3"/>'
+        f'<path d="M0,{-r*0.7:.1f} C{r*0.8:.1f},{-r*0.6:.1f} {r*0.7:.1f},{r*0.5:.1f} 0,{r*0.6:.1f} C{-r*0.6:.1f},{r*0.5:.1f} {-r*0.5:.1f},{-r*0.3:.1f} {r*0.2:.1f},{-r*0.2:.1f}" fill="none" stroke="{c2}" stroke-width="3"/>'
+        f'<circle r="{r*0.35:.1f}" fill="none" stroke="{c2}" stroke-width="2.5"/></g>'
+    )
+
+
+def restaurant_bg() -> Image.Image:
+    r = random.Random(4)
+    s = """
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A2230"/><stop offset="0.6" stop-color="#6B3040"/><stop offset="1" stop-color="#3A1A26"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A4C93"/><stop offset="0.45" stop-color="#FF8A8A"/><stop offset="0.8" stop-color="#FFC27A"/><stop offset="1" stop-color="#FFE3A8"/></linearGradient>
+<linearGradient id="curt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF4E6" stop-opacity="0.85"/><stop offset="0.5" stop-color="#FFE9D0" stop-opacity="0.55"/><stop offset="1" stop-color="#FFF4E6" stop-opacity="0.9"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFE3A0" stop-opacity="0.9"/><stop offset="0.5" stop-color="#FFC25A" stop-opacity="0.28"/><stop offset="1" stop-color="#FFC25A" stop-opacity="0"/></radialGradient>
+<radialGradient id="vig" cx="0.5" cy="0.45" r="0.75"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a0a10" stop-opacity="0.55"/></radialGradient>
+</defs>
+<rect width="1080" height="1920" fill="url(#wall)"/>
+"""
+    # molduras de la pared
+    for x in (0, 540):
+        s += f'<rect x="{x + 30}" y="1010" width="480" height="900" rx="10" fill="none" stroke="#8A4A55" stroke-width="4" opacity="0.7"/>'
+    s += '<rect x="0" y="996" width="1080" height="22" fill="#C9A24A" opacity="0.9"/>'
+    # dos ventanales grandes con arco
+    for wx in (40, 560):
+        ww, top, bot = 480, 170, 1000
+        s += (
+            f'<path d="M{wx},{bot} L{wx},{top + 200} Q{wx},{top} {wx + ww / 2},{top} Q{wx + ww},{top} {wx + ww},{top + 200} L{wx + ww},{bot} Z" fill="url(#sky)"/>'
+        )
+        # siluetas de árboles y luces lejanas (recortadas a la ventana)
+        cid = f"wc{wx}"
+        s += (f'<clipPath id="{cid}"><path d="M{wx},{bot} L{wx},{top + 200} Q{wx},{top} {wx + ww / 2},{top} Q{wx + ww},{top} {wx + ww},{top + 200} L{wx + ww},{bot} Z"/></clipPath>'
+              f'<g clip-path="url(#{cid})">')
+        for i in range(7):
+            cx = wx + r.uniform(20, ww - 20)
+            s += f'<ellipse cx="{cx:.0f}" cy="{bot + 10}" rx="{r.uniform(40, 80):.0f}" ry="{r.uniform(60, 130):.0f}" fill="#4A3560" opacity="0.85"/>'
+        for i in range(40):
+            cx, cy = wx + r.uniform(20, ww - 20), r.uniform(560, 960)
+            s += f'<circle cx="{cx:.0f}" cy="{cy:.0f}" r="{r.uniform(8, 30):.0f}" fill="{r.choice(["#FFE08A", "#FFB36B", "#FFFFFF", "#FF9EBD"])}" opacity="{r.uniform(0.25, 0.7):.2f}"/>'
+        s += "</g>"
+        s += f'<circle cx="{wx + ww * 0.7}" cy="640" r="150" fill="url(#glow)"/>'
+        s += (
+            f'<path d="M{wx},{bot} L{wx},{top + 200} Q{wx},{top} {wx + ww / 2},{top} Q{wx + ww},{top} {wx + ww},{top + 200} L{wx + ww},{bot}" fill="none" stroke="#F3E3C0" stroke-width="16"/>'
+            f'<path d="M{wx + ww / 2},{top} L{wx + ww / 2},{bot} M{wx},{600} L{wx + ww},{600}" stroke="#F3E3C0" stroke-width="9"/>'
+        )
+    # cortinas
+    for x0, w0 in ((0, 90), (990, 90), (500, 80)):
+        s += f'<rect x="{x0}" y="0" width="{w0}" height="1000" fill="url(#curt)"/>'
+        for k in range(5):
+            s += f'<path d="M{x0 + k * w0 / 5 + 6},0 L{x0 + k * w0 / 5 + 12},1000" stroke="#FFFFFF" stroke-width="3" opacity="0.25"/>'
+    # candelabro (lámparas colgantes laterales)
+    for x, ln in ((300, 230), (780, 230)):
+        s += f'<circle cx="{x}" cy="{ln + 40}" r="210" fill="url(#glow)"/>'
+        s += f'<path d="M{x},0 L{x},{ln}" stroke="#C9A24A" stroke-width="5"/>'
+        s += f'<path d="M{x - 52},{ln + 60} Q{x},{ln - 20} {x + 52},{ln + 60} Z" fill="#E8C468" stroke="#A87B1E" stroke-width="4"/>'
+        for k in range(-2, 3):
+            s += f'<path d="M{x + k * 20},{ln + 62} L{x + k * 20},{ln + 100 + abs(k) * 8}" stroke="#FFF1C4" stroke-width="3" opacity="0.8"/><circle cx="{x + k * 20}" cy="{ln + 106 + abs(k) * 8}" r="6" fill="#FFF8E0"/>'
+    # arreglo floral grande al fondo (derecha) y plantas
+    for i, (cx, cy, rr, c1, c2) in enumerate([(930, 930, 46, "#F9C3D0", "#D87A92"), (990, 880, 40, "#FFFFFF", "#C9C0CF"), (880, 870, 38, "#E94F6C", "#A32847"),
+                                              (950, 820, 42, "#F7A6BA", "#C95F7A"), (1010, 940, 36, "#FFE6EC", "#D89AAA"), (900, 790, 34, "#FFFFFF", "#C9C0CF")]):
+        s += _rose(cx, cy, rr, c1, c2)
+    for i in range(7):
+        s += f'<ellipse cx="{900 + i * 26}" cy="990" rx="22" ry="64" fill="#3F7A55" transform="rotate({-40 + i * 14} {900 + i * 26} 990)" opacity="0.9"/>'
+    s += '<path d="M900,1000 L1030,1000 L1010,1100 L920,1100 Z" fill="#E8D9B8"/>'
+    s += '<rect width="1080" height="1920" fill="url(#vig)"/>'
+    img = svg_to_pil(wrap(s)).convert("RGB")
+    return img.filter(ImageFilter.GaussianBlur(4.5))
+
+
+def table_cloth_svg() -> str:
+    """Mesa con mantel blanco, centro floral, vela y copa."""
+    s = '''
+<defs><linearGradient id="cl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9E1EE"/></linearGradient>
+<linearGradient id="cl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4EEF6"/><stop offset="1" stop-color="#CFC6D6"/></linearGradient></defs>
+<path d="M40,1262 L1040,1262 L1180,1430 L-100,1430 Z" fill="url(#cl)" stroke="#CFC6D6" stroke-width="3"/>
+<path d="M-100,1430 L1180,1430 L1180,1920 L-100,1920 Z" fill="url(#cl2)"/>
+<path d="M-100,1430 Q540,1462 1180,1430" fill="none" stroke="#C9A24A" stroke-width="7"/>
+'''
+    for k in range(-1, 12):
+        x = k * 105
+        s += f'<path d="M{x},1440 Q{x + 22},1650 {x - 8},1920" stroke="#C4B9CE" stroke-width="4" fill="none" opacity="0.6"/>'
+    # centro floral (derecha-centro) -- jarrón de cristal con rosas
+    s += '<ellipse cx="860" cy="1352" rx="74" ry="14" fill="#000" opacity="0.14"/>'
+    s += '<path d="M826,1346 C812,1300 822,1270 832,1246 L890,1246 C902,1270 912,1300 898,1346 Z" fill="#CFEAF2" opacity="0.8" stroke="#8FBCCB" stroke-width="3"/>'
+    for i in range(6):
+        s += f'<path d="M{846 + i * 8},1250 L{820 + i * 14},{1170 - (i % 2) * 20}" stroke="#2F7A55" stroke-width="5"/>'
+    for (cx, cy, rr, c1, c2) in [(822, 1150, 40, "#F9C3D0", "#D87A92"), (880, 1126, 44, "#E94F6C", "#A32847"), (934, 1156, 38, "#FFFFFF", "#C9C0CF"),
+                                  (850, 1196, 34, "#F7A6BA", "#C95F7A"), (905, 1194, 34, "#FFE6EC", "#D89AAA")]:
+        s += _rose(cx, cy, rr, c1, c2)
+    s += '<path d="M800,1180 q-30,-20 -22,-50 q34,10 22,50 Z M950,1190 q34,-16 30,-52 q-36,12 -30,52 Z" fill="#2F7A55"/>'
+    # vela y copa a la izquierda
+    s += '<ellipse cx="200" cy="1350" rx="60" ry="12" fill="#000" opacity="0.14"/><rect x="180" y="1270" width="40" height="76" rx="6" fill="#FFF4DD" stroke="#D9C8A0" stroke-width="3"/>'
+    s += '<path d="M200,1230 C188,1250 190,1268 200,1272 C210,1268 212,1250 200,1230 Z" fill="#FFC94A" stroke="#FF8A2A" stroke-width="3"/>'
+    s += '<circle cx="200" cy="1250" r="60" fill="url(#cg)" opacity="0.6"/><defs><radialGradient id="cg"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient></defs>'
+    s += '<path d="M290,1300 C290,1340 310,1344 330,1344 C350,1344 370,1340 370,1300 Z" fill="#FFFFFF" opacity="0.55" stroke="#B9B2C4" stroke-width="3"/><path d="M330,1344 L330,1386 M300,1388 L360,1388" stroke="#B9B2C4" stroke-width="4"/>'
+    s += '<path d="M292,1312 C310,1322 350,1322 368,1312 L368,1300 L292,1300 Z" fill="#8E1F3A" opacity="0.85"/>'
+    return s
